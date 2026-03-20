@@ -69,13 +69,18 @@ func (f *FileStore) WithUserID(userID string) (*FileStore, error) {
 }
 
 func (f FileStore) GetOrCreateFile(path string) (afero.File, error) {
+	// Resolve symlinks so we operate on the actual target file
+	resolved, err := filepath.EvalSymlinks(path)
+	if err == nil {
+		path = resolved
+	}
 	fileExists, err := afero.Exists(f.fs, path)
 	if err != nil {
 		return nil, breverrors.WrapAndTrace(err)
 	}
 	var file afero.File
 	if fileExists {
-		file, err = f.fs.OpenFile(path, os.O_RDWR, 0o644)
+		file, err = f.fs.OpenFile(path, os.O_RDONLY, 0o644)
 		if err != nil {
 			return nil, breverrors.WrapAndTrace(err)
 		}
